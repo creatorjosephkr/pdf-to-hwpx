@@ -210,7 +210,6 @@ export function App() {
   const thumbRailRef = useRef<HTMLDivElement | null>(null);
   const [pagesRange, setPagesRange] = useState("");
   const [pageAsImageMode, setPageAsImageMode] = useState(false);
-  const [isMacOs, setIsMacOs] = useState<boolean>(() => isMacPlatform());
   const [appleVisionAvailable, setAppleVisionAvailable] = useState<boolean>(() => isMacPlatform());
   const [visionSettings, setVisionSettings] = useState<VisionSettings>(() => loadVisionSettings());
   const [exportingImages, setExportingImages] = useState(false);
@@ -415,7 +414,6 @@ export function App() {
       if (!active) return;
       setAppVersion(meta.version);
       const macFromMeta = meta.os.toLowerCase().includes("mac") || meta.os.toLowerCase().includes("darwin");
-      setIsMacOs(macFromMeta);
       if (!macFromMeta) {
         setAppleVisionAvailable(false);
         setVisionSettings((prev) =>
@@ -440,7 +438,6 @@ export function App() {
               typeof health.hardware?.apple_vision_available === "boolean"
                 ? health.hardware.apple_vision_available
                 : isMacHw;
-            setIsMacOs(isMacHw);
             setAppleVisionAvailable(hasAppleVision);
             if (!hasAppleVision) {
               setVisionSettings((prev) =>
@@ -2103,14 +2100,6 @@ export function App() {
                     <Sparkles className="h-3 w-3 shrink-0" />
                     <span>{lang === "en" ? "Vision Engine" : "인식 엔진"}</span>
                   </span>
-                  {!isMacOs && (
-                    <span
-                      className="rounded px-1.5 py-0.5 text-[12px] font-semibold"
-                      style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-                    >
-                      {lang === "en" ? "Gemini Recommended" : "Windows · Gemini 권장"}
-                    </span>
-                  )}
                 </div>
 
                 <div
