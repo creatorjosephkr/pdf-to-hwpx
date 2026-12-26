@@ -28,6 +28,7 @@ export const DraggableModal: React.FC<DraggableModalProps> = ({
   const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(
     null,
   );
+  const backdropMouseDownRef = useRef(false);
 
   useEffect(() => {
     if (open) {
@@ -81,7 +82,15 @@ export const DraggableModal: React.FC<DraggableModalProps> = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-[2px]"
-      onClick={onClose}
+      onMouseDown={(e) => {
+        backdropMouseDownRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (backdropMouseDownRef.current && e.target === e.currentTarget) {
+          onClose();
+        }
+        backdropMouseDownRef.current = false;
+      }}
     >
       <div
         className={`w-full ${maxWidthClass} rounded-2xl border shadow-2xl overflow-hidden`}

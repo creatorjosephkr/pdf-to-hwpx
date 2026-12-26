@@ -136,12 +136,19 @@ fn locate_engine_source(app_handle: &tauri::AppHandle) -> Option<PathBuf> {
     None
 }
 
-fn locate_uv_binary(app_handle: &tauri::AppHandle) -> Option<PathBuf> {
+fn locate_uv_binary(app_handle: &tauri::AppHandle, runtime_dir: Option<&Path>) -> Option<PathBuf> {
     let exe_name = if cfg!(target_os = "windows") {
         "uv.exe"
     } else {
         "uv"
     };
+
+    if let Some(rd) = runtime_dir {
+        let local_bin = rd.join("bin").join(exe_name);
+        if local_bin.is_file() {
+            return Some(local_bin);
+        }
+    }
 
     if let Ok(res_dir) = app_handle.path().resource_dir() {
         let bundled = res_dir.join("bin").join(exe_name);
@@ -181,7 +188,65 @@ fn locate_uv_binary(app_handle: &tauri::AppHandle) -> Option<PathBuf> {
         }
     }
 
-    Some(PathBuf::from(exe_name))
+    // Check if uv is reachable via PATH
+    if let Ok(path_var) = std::env::var("PATH") {
+        let sep = if cfg!(target_os = "windows") { ';' } else { ':' };
+        for dir in path_var.split(sep) {
+            if dir.trim().is_empty() {
+                continue;
+            }
+            let cand = PathBuf::from(dir).join(exe_name);
+            if cand.is_file() {
+                return Some(cand);
+            }
+        }
+    }
+
+    None
+}
+
+fn auto_install_uv(runtime_dir: &Path, log_path: &Path) -> Result<(), String> {
+    let install_dir = runtime_dir.join("bin");
+    fs::create_dir_all(&install_dir)
+        .map_err(|e| format!("uv 설치 폴더 생성 실패 ({}): {e}", install_dir.display()))?;
+
+    let mut cmd = if cfg!(target_os = "windows") {
+        let mut c = Command::new("powershell");
+        c.args([
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-Command",
+            "irm https://astral.sh/uv/install.ps1 | iex",
+        ]);
+        c
+    } else {
+        let mut c = Command::new("/bin/sh");
+        c.args(["-c", "curl -LsSf https://astral.sh/uv/install.sh | sh"]);
+        c
+    };
+
+    cmd.env("PATH", augmented_path())
+        .env("UV_INSTALL_DIR", &install_dir)
+        .env("UV_NO_MODIFY_PATH", "1");
+    apply_no_window(&mut cmd);
+
+    if let Ok(log_file) = OpenOptions::new().create(true).append(true).open(log_path) {
+        if let Ok(log_err) = log_file.try_clone() {
+            cmd.stdout(Stdio::from(log_file)).stderr(Stdio::from(log_err));
+        }
+    }
+
+    let status = cmd
+        .status()
+        .map_err(|e| format!("uv 자동 설치 명령 실행 실패: {e}"))?;
+    if !status.success() {
+        return Err(format!(
+            "uv 자동 설치가 종료 코드 {}로 실패했습니다. 인터넷 연결을 확인해 주세요.",
+            status.code().unwrap_or(-1)
+        ));
+    }
+    Ok(())
 }
 
 fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<(), String> {
@@ -366,17 +431,39 @@ fn launch_sidecar_background(app_handle: tauri::AppHandle, port: u16) {
         let ready_marker = runtime_dir.join(format!(".venv_ready_{}", env!("CARGO_PKG_VERSION")));
 
         if !is_dev_venv && (!venv_python.is_file() || !ready_marker.is_file()) {
-            let uv_bin = match locate_uv_binary(&app_handle) {
+            let uv_bin = match locate_uv_binary(&app_handle, Some(&runtime_dir)) {
                 Some(p) => p,
                 None => {
                     update_sidecar_status(
                         &app_handle,
-                        "error",
-                        "uv 런타임 관리자를 찾을 수 없습니다.",
+                        "bootstrapping",
+                        "변환 런타임(uv)이 없어 앱 내부에 자동으로 설치하는 중입니다...",
                         Some(&log_path),
-                        None,
+                        Some("https://astral.sh/uv 자동 설치 실행".to_string()),
                     );
-                    return;
+                    if let Err(err) = auto_install_uv(&runtime_dir, &log_path) {
+                        update_sidecar_status(
+                            &app_handle,
+                            "error",
+                            &err,
+                            Some(&log_path),
+                            read_last_log_line(&log_path),
+                        );
+                        return;
+                    }
+                    match locate_uv_binary(&app_handle, Some(&runtime_dir)) {
+                        Some(p) => p,
+                        None => {
+                            update_sidecar_status(
+                                &app_handle,
+                                "error",
+                                "uv 자동 설치 후 실행 파일을 찾지 못했습니다. 앱을 재시작해 주세요.",
+                                Some(&log_path),
+                                read_last_log_line(&log_path),
+                            );
+                            return;
+                        }
+                    }
                 }
             };
 

@@ -139,9 +139,41 @@ class ParserInstaller:
                 lines=list(st.lines[-20:]),
             )
 
+    def _find_uv(self) -> str | None:
+        exe_name = "uv.exe" if sys.platform == "win32" else "uv"
+        found = shutil.which("uv")
+        if found:
+            return found
+        py_path = Path(sys.executable).resolve()
+        candidates: list[Path] = []
+        # App-local self-contained runtime bin: <engine-runtime>/bin/uv(.exe)
+        for parent in py_path.parents[:4]:
+            candidates.append(parent / "bin" / exe_name)
+        if sys.platform == "win32":
+            up = os.environ.get("USERPROFILE")
+            la = os.environ.get("LOCALAPPDATA")
+            if up:
+                candidates.append(Path(up) / ".local" / "bin" / exe_name)
+                candidates.append(Path(up) / ".cargo" / "bin" / exe_name)
+            if la:
+                candidates.append(Path(la) / "Programs" / "uv" / exe_name)
+        else:
+            candidates.extend(
+                [
+                    Path("/opt/homebrew/bin/uv"),
+                    Path("/usr/local/bin/uv"),
+                    Path.home() / ".local" / "bin" / exe_name,
+                    Path.home() / ".cargo" / "bin" / exe_name,
+                ]
+            )
+        for cand in candidates:
+            if cand.exists() and cand.is_file():
+                return str(cand)
+        return None
+
     def _build_install_cmd(self, parser_id: ParserId, force_reinstall: bool = False) -> list[str]:
         pkgs = _PACKAGES[parser_id]
-        uv_bin = shutil.which("uv")
+        uv_bin = self._find_uv()
         if uv_bin:
             cmd = [uv_bin, "pip", "install", "--python", sys.executable, "-U"]
             if force_reinstall:
@@ -154,7 +186,7 @@ class ParserInstaller:
 
     def _build_uninstall_cmd(self, parser_id: ParserId) -> list[str]:
         pkgs = _PACKAGES[parser_id]
-        uv_bin = shutil.which("uv")
+        uv_bin = self._find_uv()
         if uv_bin:
             return [uv_bin, "pip", "uninstall", "--python", sys.executable, *pkgs]
         return [sys.executable, "-m", "pip", "uninstall", "-y", *pkgs]
