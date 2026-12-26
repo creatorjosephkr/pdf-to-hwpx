@@ -1,14 +1,26 @@
-﻿!macro NSIS_HOOK_POSTINSTALL
-  WriteRegStr SHCTX "${UNINSTKEY}" "DisplayName" "PDF 얼개"
+﻿!ifndef MUI_HEADERIMAGE_UNSTRETCH
+  !define MUI_HEADERIMAGE_UNSTRETCH
+!endif
+!ifndef MUI_WELCOMEFINISHPAGE_BITMAP_NOSTRETCH
+  !define MUI_WELCOMEFINISHPAGE_BITMAP_NOSTRETCH
+!endif
+!ifndef MUI_UNWELCOMEFINISHPAGE_BITMAP_NOSTRETCH
+  !define MUI_UNWELCOMEFINISHPAGE_BITMAP_NOSTRETCH
+!endif
+
+!macro NSIS_HOOK_POSTINSTALL
+  WriteRegStr SHCTX "${UNINSTKEY}" "DisplayName" "한글담"
   IfFileExists "$DESKTOP\${PRODUCTNAME}.lnk" 0 +2
     Delete "$DESKTOP\${PRODUCTNAME}.lnk"
-  CreateShortcut "$DESKTOP\PDF 얼개.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+  CreateShortcut "$DESKTOP\한글담.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
   IfFileExists "$SMPROGRAMS\${PRODUCTNAME}.lnk" 0 +2
     Delete "$SMPROGRAMS\${PRODUCTNAME}.lnk"
-  CreateShortcut "$SMPROGRAMS\PDF 얼개.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+  CreateShortcut "$SMPROGRAMS\한글담.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
+  Delete "$DESKTOP\한글담.lnk"
+  Delete "$SMPROGRAMS\한글담.lnk"
   Delete "$DESKTOP\PDF 얼개.lnk"
   Delete "$SMPROGRAMS\PDF 얼개.lnk"
 !macroend
