@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Hangeuldam",
+  "productName": "한글담",
   "version": "1.0.0",
   "identifier": "com.creatorjosephkr.hangeuldam",
   "build": {
