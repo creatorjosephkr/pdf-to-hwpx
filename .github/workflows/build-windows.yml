@@ -38,14 +38,25 @@ jobs:
       - name: Build Tauri NSIS installer (Windows x64)
         run: npm run tauri build -- --bundles nsis
 
-      - name: Rename and upload installer to GitHub Release
+      - name: Prepare Windows installer
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
         run: |
           $exe = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
           if (-not $exe) { throw "NSIS setup.exe not found" }
-          $out = "Hangeuldam-1.0.0-Windows-x64.exe"
-          Copy-Item $exe.FullName -Destination $out -Force
-          gh release upload "$TAG" "$out" --clobber
+          Copy-Item $exe.FullName -Destination "Hangeuldam-1.0.0-Windows-x64.exe" -Force
+
+      - name: Upload Windows installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: Hangeuldam-1.0.0-Windows-x64.exe
+
+      - name: Upload installer to GitHub Release
+        shell: pwsh
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release upload "$TAG" "Hangeuldam-1.0.0-Windows-x64.exe" --repo "$REPO" --clobber
