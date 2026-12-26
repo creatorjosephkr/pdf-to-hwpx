@@ -42,7 +42,12 @@
 ### 4. 애플 개발자 ID 서명 및 공증
 - macOS 배포 파일(`.dmg`)은 **Apple Developer ID Application** 인증서(`JOOWAN KIM`, Team ID: `6G55J464M8`)로 **Hardened Runtime** 코드 서명 및 **Apple Notary Service(`notarytool`)** 공증·스테이플링(Staple) 처리가 완료된 정식 배포본입니다.
 
-### 5. 개발자 정보
+### 5. 라이선스
+- 본 앱은 **누구나 자유롭게 이용**할 수 있습니다.
+- 소스코드를 활용·수정·재배포하는 경우에는 **출처(개발자: 크리에이터 요셉 / GitHub: https://github.com/creatorjosephkr/pdf-to-hwpx)** 만 남겨 주세요.
+- 단, 각 변환 엔진(Docling, Marker, MinerU 등)은 해당 프로젝트의 개별 라이선스를 따릅니다.
+
+### 6. 개발자 정보
 - **개발자:** 크리에이터 요셉
 - **이메일:** creatorjospeh@kakao.com
 - **블로그:** https://blog.naver.com/josephk1010
@@ -81,7 +86,12 @@
 ### 4. Apple Developer ID Signing & Notarization
 - The macOS release image (`.dmg`) is signed with an **Apple Developer ID Application** certificate (`JOOWAN KIM`, Team ID: `6G55J464M8`) using **Hardened Runtime**, notarized via **Apple Notary Service**, and stapled.
 
-### 5. Developer
+### 5. License
+- This app is **free for anyone to use**.
+- If you use, modify, or redistribute the source code, please keep **attribution/credit** (Creator Joseph / https://github.com/creatorjosephkr/pdf-to-hwpx).
+- Individual conversion engines (Docling, Marker, MinerU, etc.) remain subject to their respective licenses.
+
+### 6. Developer
 - **Developer:** Creator Joseph (크리에이터 요셉)
 - **Email:** creatorjospeh@kakao.com
 - **Blog:** https://blog.naver.com/josephk1010
