@@ -322,12 +322,12 @@ fn launch_sidecar_background(app_handle: tauri::AppHandle, port: u16) {
         let log_dir = app_handle
             .path()
             .app_data_dir()
-            .unwrap_or_else(|_| std::env::temp_dir().join("pdf-eolgae"));
+            .unwrap_or_else(|_| std::env::temp_dir().join("hangeuldam"));
         let _ = fs::create_dir_all(&log_dir);
         let log_path = log_dir.join("sidecar.log");
         let _ = fs::write(
             &log_path,
-            format!("=== PDF Eolgae v{} sidecar boot ===\n", env!("CARGO_PKG_VERSION")),
+            format!("=== Hangeuldam v{} sidecar boot ===\n", env!("CARGO_PKG_VERSION")),
         );
 
         let engine_source = match locate_engine_source(&app_handle) {

@@ -14,10 +14,8 @@
   SetShellVarContext current
   Delete "$DESKTOP\Hangeuldam.lnk"
   Delete "$DESKTOP\${MAINBINARYNAME}.lnk"
-  Delete "$DESKTOP\PDF 얼개.lnk"
   Delete "$SMPROGRAMS\Hangeuldam.lnk"
   Delete "$SMPROGRAMS\${MAINBINARYNAME}.lnk"
-  Delete "$SMPROGRAMS\PDF 얼개.lnk"
   RMDir /r "$SMPROGRAMS\Hangeuldam"
 
   IfFileExists "$DESKTOP\한글담.lnk" +2 0
@@ -28,10 +26,8 @@
   SetShellVarContext all
   Delete "$DESKTOP\Hangeuldam.lnk"
   Delete "$DESKTOP\${MAINBINARYNAME}.lnk"
-  Delete "$DESKTOP\PDF 얼개.lnk"
   Delete "$SMPROGRAMS\Hangeuldam.lnk"
   Delete "$SMPROGRAMS\${MAINBINARYNAME}.lnk"
-  Delete "$SMPROGRAMS\PDF 얼개.lnk"
   RMDir /r "$SMPROGRAMS\Hangeuldam"
   SetShellVarContext current
 !macroend
@@ -42,14 +38,10 @@
   Delete "$SMPROGRAMS\한글담.lnk"
   Delete "$DESKTOP\Hangeuldam.lnk"
   Delete "$SMPROGRAMS\Hangeuldam.lnk"
-  Delete "$DESKTOP\PDF 얼개.lnk"
-  Delete "$SMPROGRAMS\PDF 얼개.lnk"
   SetShellVarContext all
   Delete "$DESKTOP\한글담.lnk"
   Delete "$SMPROGRAMS\한글담.lnk"
   Delete "$DESKTOP\Hangeuldam.lnk"
   Delete "$SMPROGRAMS\Hangeuldam.lnk"
-  Delete "$DESKTOP\PDF 얼개.lnk"
-  Delete "$SMPROGRAMS\PDF 얼개.lnk"
   SetShellVarContext current
 !macroend

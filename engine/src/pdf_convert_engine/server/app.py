@@ -73,7 +73,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         store.shutdown()
 
     app = FastAPI(
-        title="PDF 얼개 (PDF Eolgae) Local Conversion Engine",
+        title="한글담 (Hangeuldam) Local Conversion Engine",
         version=__version__,
         lifespan=lifespan,
     )
@@ -820,6 +820,13 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @app.post("/api/jobs/{job_id}/cancel", response_model=JobStatusResponse)
+    def cancel_job(job_id: str) -> JobStatusResponse:
+        try:
+            return store.cancel_job(job_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
     @app.post("/api/jobs/{job_id}/reconvert-page", response_model=JobStatusResponse)
     def reconvert_page(job_id: str, req: ReconvertPageRequest) -> JobStatusResponse:
         try:
@@ -976,7 +983,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
 
 
 def run_cli() -> None:
-    parser = argparse.ArgumentParser(description="PDF 얼개 (PDF Eolgae) Local FastAPI Sidecar")
+    parser = argparse.ArgumentParser(description="한글담 (Hangeuldam) Local FastAPI Sidecar")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=18765)
     args = parser.parse_args()

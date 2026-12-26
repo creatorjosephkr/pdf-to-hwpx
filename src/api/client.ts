@@ -181,6 +181,10 @@ export const engineApi = {
       body: JSON.stringify(req),
     }),
   getJob: (jobId: string) => apiFetch<JobStatusResponse>(`/api/jobs/${jobId}`),
+  cancelJob: (jobId: string) =>
+    apiFetch<JobStatusResponse>(`/api/jobs/${jobId}/cancel`, {
+      method: "POST",
+    }),
   getJobMarkdown: (jobId: string, imageMode: MarkdownImageMode = "folder") =>
     apiFetch<MarkdownPreviewResponse>(`/api/jobs/${jobId}/markdown?image_mode=${imageMode}`),
   getSourcePageUrl: (baseUrl: string, sessionId: string, pageNo: number, dpi = 160) =>

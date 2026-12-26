@@ -168,7 +168,7 @@ export interface MarkdownPreviewResponse {
 export interface JobStatusResponse {
   job_id: string;
   session_id: string;
-  status: "queued" | "running" | "completed" | "failed";
+  status: "queued" | "running" | "completed" | "failed" | "cancelled";
   progress_pct: number;
   stage: string;
   error: string | null;

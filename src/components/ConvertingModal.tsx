@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Volume2, VolumeX } from "lucide-react";
+import { Volume2, VolumeX, X } from "lucide-react";
 import type { JobStatusResponse } from "../types/engine";
 import type { Lang } from "../lib/i18n";
 
@@ -10,6 +10,8 @@ interface ConvertingModalProps {
   lang: Lang;
   isOllama?: boolean;
   celebrating?: boolean;
+  cancelling?: boolean;
+  onCancel?: () => void;
   onCelebrationDone?: () => void;
 }
 
@@ -269,6 +271,8 @@ export const ConvertingModal: React.FC<ConvertingModalProps> = ({
   lang,
   isOllama = false,
   celebrating = false,
+  cancelling = false,
+  onCancel,
   onCelebrationDone,
 }) => {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -849,6 +853,33 @@ export const ConvertingModal: React.FC<ConvertingModalProps> = ({
               </span>
             </div>
           </div>
+
+          {!celebrating && onCancel && (
+            <div className="pt-1 flex justify-center w-full">
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={onCancel}
+                className="inline-flex items-center gap-1.5 rounded-lg border px-4 py-1.5 text-[12px] font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                style={{
+                  borderColor: "var(--border-strong)",
+                  backgroundColor: "var(--bg-subtle)",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                <X className="h-3.5 w-3.5" />
+                <span>
+                  {cancelling
+                    ? isEn
+                      ? "Cancelling..."
+                      : "취소 중..."
+                    : isEn
+                      ? "Cancel Conversion"
+                      : "변환 취소"}
+                </span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

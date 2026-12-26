@@ -83,6 +83,11 @@ class _JobRecord:
     markdown: str | None = None
     stats: MarkdownStats | None = None
     ir: DocumentIR | None = None
+    cancelled: bool = False
+
+
+class _JobCancelledError(Exception):
+    """Internal exception raised when a conversion job is cancelled by the user."""
 
 
 class EngineWorkspaceStore:
@@ -307,12 +312,20 @@ class EngineWorkspaceStore:
     def _run_conversion_worker(self, job_id: str) -> None:
         with self._lock:
             job = self._jobs[job_id]
+            if job.cancelled or job.status == "cancelled":
+                return
             sess = self._sessions[job.session_id]
             job.status = "running"
             job.progress_pct = 15
             job.stage = "PDF 문서 구조 확인 중"
 
+        def _ensure_not_cancelled() -> None:
+            with self._lock:
+                if job.cancelled:
+                    raise _JobCancelledError()
+
         try:
+            _ensure_not_cancelled()
             prange = parse_page_range_str(job.options.pages)
             preflight = analyze_pdf(sess.pdf_path, page_range=prange) if prange else sess.preflight
 
@@ -320,6 +333,8 @@ class EngineWorkspaceStore:
             if job.options.vision_engine == "ollama":
                 def _on_ollama_progress(pct: int, _done: int, stage_msg: str) -> None:
                     with self._lock:
+                        if job.cancelled:
+                            raise _JobCancelledError()
                         job.progress_pct = max(20, min(95, pct))
                         job.stage = stage_msg
 
@@ -332,10 +347,13 @@ class EngineWorkspaceStore:
                     assets_dir=job.assets_dir,
                     progress_cb=_on_ollama_progress,
                 )
+                _ensure_not_cancelled()
                 job.md_path.write_text(ol_res.markdown_text, encoding="utf-8")
                 job.ir_path.write_text(ol_res.ir.model_dump_json(indent=2), encoding="utf-8")
 
                 with self._lock:
+                    if job.cancelled:
+                        return
                     job.ir = ol_res.ir
                     job.markdown = ol_res.markdown_text
                     job.stats = MarkdownStats(
@@ -362,6 +380,8 @@ class EngineWorkspaceStore:
 
                 def _on_gemini_progress(pct: int, _done: int, stage_msg: str) -> None:
                     with self._lock:
+                        if job.cancelled:
+                            raise _JobCancelledError()
                         job.progress_pct = max(20, min(95, pct))
                         job.stage = stage_msg
 
@@ -375,10 +395,13 @@ class EngineWorkspaceStore:
                     assets_dir=job.assets_dir,
                     progress_cb=_on_gemini_progress,
                 )
+                _ensure_not_cancelled()
                 job.md_path.write_text(gem_res.markdown_text, encoding="utf-8")
                 job.ir_path.write_text(gem_res.ir.model_dump_json(indent=2), encoding="utf-8")
 
                 with self._lock:
+                    if job.cancelled:
+                        return
                     job.ir = gem_res.ir
                     job.markdown = gem_res.markdown_text
                     job.stats = MarkdownStats(
@@ -400,6 +423,8 @@ class EngineWorkspaceStore:
             if job.options.vision_engine == "local" and selected_parser in ("marker", "mineru"):
                 def _on_ext_progress(pct: int, stage_msg: str) -> None:
                     with self._lock:
+                        if job.cancelled:
+                            raise _JobCancelledError()
                         job.progress_pct = max(20, min(95, pct))
                         job.stage = stage_msg
 
@@ -422,10 +447,13 @@ class EngineWorkspaceStore:
                     )
                     done_stage = "MinerU 변환 완료"
 
+                _ensure_not_cancelled()
                 job.md_path.write_text(ext_res.markdown_text, encoding="utf-8")
                 job.ir_path.write_text(ext_res.ir.model_dump_json(indent=2), encoding="utf-8")
 
                 with self._lock:
+                    if job.cancelled:
+                        return
                     job.ir = ext_res.ir
                     job.markdown = ext_res.markdown_text
                     job.stats = MarkdownStats(
@@ -468,18 +496,42 @@ class EngineWorkspaceStore:
             job.ir_path.write_text(ir.model_dump_json(indent=2), encoding="utf-8")
 
             with self._lock:
+                if job.cancelled:
+                    return
                 job.ir = ir
                 job.markdown = md_res.markdown_text
                 job.stats = _to_stats(md_res)
                 job.status = "completed"
                 job.progress_pct = 100
                 job.stage = "마크다운 변환 완료"
+        except _JobCancelledError:
+            with self._lock:
+                job.status = "cancelled"
+                job.stage = "변환 취소됨"
+                job.error = None
         except Exception as exc:
             with self._lock:
+                if job.cancelled:
+                    job.status = "cancelled"
+                    job.stage = "변환 취소됨"
+                    job.error = None
+                    return
                 job.status = "failed"
                 job.progress_pct = 100
                 job.stage = "변환 실패"
                 job.error = str(exc)
+
+    def cancel_job(self, job_id: str) -> JobStatusResponse:
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if job is None:
+                raise KeyError(f"Unknown job_id: {job_id}")
+            if job.status in ("queued", "running"):
+                job.cancelled = True
+                job.status = "cancelled"
+                job.stage = "변환 취소됨"
+                job.error = None
+            return self._job_to_response(job)
 
     def get_job(self, job_id: str) -> JobStatusResponse:
         with self._lock:

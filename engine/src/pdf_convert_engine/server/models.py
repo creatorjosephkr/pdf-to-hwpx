@@ -174,7 +174,7 @@ class DownloadRtfRequest(BaseModel):
 class JobStatusResponse(BaseModel):
     job_id: str
     session_id: str
-    status: Literal["queued", "running", "completed", "failed"]
+    status: Literal["queued", "running", "completed", "failed", "cancelled"]
     progress_pct: int = Field(ge=0, le=100)
     stage: str
     error: str | None = None

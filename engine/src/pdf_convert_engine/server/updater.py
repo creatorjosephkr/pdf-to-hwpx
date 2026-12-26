@@ -1,4 +1,4 @@
-"""GitHub Releases update checker for PDF 얼개 (PDF Eolgae)."""
+"""GitHub Releases update checker for 한글담 (Hangeuldam)."""
 
 from __future__ import annotations
 
@@ -149,7 +149,7 @@ def check_github_release(
     """Query GitHub Releases for creatorjosephkr/pdf2md and compare versions."""
     cur_norm = normalize_version(current_version or __version__)
     checked_at = datetime.now(timezone.utc).isoformat()
-    user_agent = f"PDF-Eolgae/{cur_norm}"
+    user_agent = f"Hangeuldam/{cur_norm}"
     fetch = fetcher or _default_fetcher
 
     try:

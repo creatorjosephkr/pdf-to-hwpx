@@ -254,6 +254,8 @@ export function App() {
 
   const [job, setJob] = useState<JobStatusResponse | null>(null);
   const [converting, setConverting] = useState(false);
+  const [cancellingConvert, setCancellingConvert] = useState(false);
+  const activeJobIdRef = useRef<string | null>(null);
   const [celebrating, setCelebrating] = useState(false);
   const [convertError, setConvertError] = useState<string | null>(null);
   const [previewFitTrigger, setPreviewFitTrigger] = useState(0);
@@ -840,6 +842,7 @@ export function App() {
 
     setConvertError(null);
     setCelebrating(false);
+    setCancellingConvert(false);
     setConverting(true);
     try {
       const started = await engineApi.startConvert({
@@ -859,16 +862,20 @@ export function App() {
         enable_formula_enrichment: true,
         pages: pagesRange.trim() || null,
       });
+      activeJobIdRef.current = started.job_id;
       setJob(started);
 
       if (pollTimerRef.current) window.clearInterval(pollTimerRef.current);
       pollTimerRef.current = window.setInterval(async () => {
+        if (activeJobIdRef.current !== started.job_id) return;
         try {
           const cur = await engineApi.getJob(started.job_id);
+          if (activeJobIdRef.current !== started.job_id) return;
           setJob(cur);
           if (cur.status === "completed") {
             if (pollTimerRef.current) window.clearInterval(pollTimerRef.current);
             pollTimerRef.current = null;
+            activeJobIdRef.current = null;
             const mdRes = await engineApi.getJobMarkdown(cur.job_id, "folder");
             // New conversion output replaces the document: drop stale embedded project
             // assets so same-named files (e.g. ./assets/p1_fig_0.png) resolve to this job.
@@ -878,25 +885,63 @@ export function App() {
               setAssetBaseUrl(engineApi.getJobAssetsBaseUrl(engineBaseUrl, cur.job_id));
             }
             setCelebrating(true);
+          } else if (cur.status === "cancelled") {
+            if (pollTimerRef.current) window.clearInterval(pollTimerRef.current);
+            pollTimerRef.current = null;
+            activeJobIdRef.current = null;
+            setConverting(false);
+            setCancellingConvert(false);
+            setCelebrating(false);
+            setJob(null);
           } else if (cur.status === "failed") {
             if (pollTimerRef.current) window.clearInterval(pollTimerRef.current);
             pollTimerRef.current = null;
+            activeJobIdRef.current = null;
             setConverting(false);
             const msg = cur.error || cur.stage || (lang === "en" ? "Conversion failed." : "변환에 실패했습니다.");
             setConvertError(msg);
           }
         } catch (err) {
+          if (activeJobIdRef.current !== started.job_id) return;
           if (pollTimerRef.current) window.clearInterval(pollTimerRef.current);
           pollTimerRef.current = null;
+          activeJobIdRef.current = null;
           setConverting(false);
           setConvertError(err instanceof Error ? err.message : String(err));
         }
       }, 900);
     } catch (err) {
+      activeJobIdRef.current = null;
       setConverting(false);
       setConvertError(err instanceof Error ? err.message : String(err));
     }
   }, [converting, engineBaseUrl, lang, messages.convertDoneToast, pagesRange, session, showToast, visionSettings]);
+
+  const handleCancelConvert = useCallback(async () => {
+    const jobId = activeJobIdRef.current || job?.job_id || null;
+    activeJobIdRef.current = null;
+    setCancellingConvert(true);
+    if (pollTimerRef.current) {
+      window.clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+    try {
+      if (jobId) {
+        await engineApi.cancelJob(jobId);
+      }
+    } catch {
+      // Ignore network/already-finished errors on cancel
+    } finally {
+      setCelebrating(false);
+      setConverting(false);
+      setCancellingConvert(false);
+      setJob(null);
+      showToast(
+        lang === "en" ? "Conversion cancelled." : "변환을 취소했습니다.",
+        "info",
+      );
+    }
+  }, [job?.job_id, lang, showToast]);
 
   const handleExportPdfImages = useCallback(async () => {
     if (!session || !engineBaseUrl || exportingImages) return;
@@ -3364,6 +3409,8 @@ export function App() {
         lang={lang}
         isOllama={visionSettings.engine === "ollama"}
         celebrating={celebrating}
+        cancelling={cancellingConvert}
+        onCancel={() => void handleCancelConvert()}
         onCelebrationDone={() => {
           setCelebrating(false);
           setConverting(false);
