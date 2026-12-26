@@ -51,6 +51,7 @@
       "signingIdentity": null,
       "hardenedRuntime": true,
       "files": {
+        "Resources/Base.lproj/InfoPlist.strings": "macos-lproj/Base.lproj/InfoPlist.strings",
         "Resources/ko.lproj/InfoPlist.strings": "macos-lproj/ko.lproj/InfoPlist.strings",
         "Resources/en.lproj/InfoPlist.strings": "macos-lproj/en.lproj/InfoPlist.strings"
       },
