@@ -1,0 +1,21 @@
+[package]
+name = "pdf-to-hwpx"
+version = "1.0.0"
+description = "PDF 파일을 마크다운 편집·미리보기를 거쳐 HWPX로 변환하는 로컬 데스크톱 앱"
+authors = ["creatorjosephkr"]
+edition = "2021"
+
+[lib]
+name = "pdf_to_hwpx_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-shell = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
